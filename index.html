@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Fotografías</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-6">
+
+    <div class="bg-white shadow-2xl rounded-2xl p-8 w-full max-w-xl">
+        <h1 class="text-2xl font-bold mb-2 text-center">Buscador de Fotografías</h1>
+        <p class="text-sm text-gray-500 text-center mb-6">
+            Sistema conectado a Google Sheets
+        </p>
+
+        <div class="flex gap-2 mb-4">
+            <input 
+                type="text" 
+                id="codigoInput" 
+                placeholder="Ingrese el código exacto" 
+                class="flex-1 border rounded-xl p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button 
+                onclick="buscarImagen()" 
+                class="bg-blue-600 text-white px-4 py-2 rounded-xl hover:bg-blue-700"
+            >Buscar</button>
+        </div>
+
+        <div id="resultado" class="text-center"></div>
+    </div>
+
+<script>
+
+// 🔗 ENLACE CSV PUBLICADO
+const csvURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQGeCHDCQ9FTrGgmR1JeWGvR2c1JDIah4JjpmZWKoRpDeuXNsdbaTgpQ7TDczPsiyZwppc8tZCZlmQP/pub?output=csv";
+
+let baseDatos = [];
+
+// 📥 Cargar automáticamente el CSV
+async function cargarCSV() {
+    try {
+        const response = await fetch(csvURL);
+        const data = await response.text();
+
+        const rows = data.split('\n');
+
+        // Eliminar encabezado
+        rows.shift();
+
+        baseDatos = rows
+            .map(row => row.replace('\r', ''))
+            .map(row => row.split(/[,;]+/))
+            .filter(row => row.length >= 2)
+            .map(row => ({
+                codigo: row[0].trim().toUpperCase(),
+                imagen: row[1].trim()
+            }));
+
+        console.log("Base de datos cargada:", baseDatos.length, "registros");
+
+    } catch (error) {
+        console.error("Error cargando CSV:", error);
+        document.getElementById('resultado').innerHTML = 
+            "<p class='text-red-500'>Error cargando base de datos.</p>";
+    }
+}
+
+function buscarImagen() {
+    const codigo = document.getElementById('codigoInput').value.trim().toUpperCase();
+    const resultadoDiv = document.getElementById('resultado');
+
+    if (!codigo) {
+        resultadoDiv.innerHTML = "<p class='text-yellow-600 mt-4'>Ingrese un código.</p>";
+        return;
+    }
+
+    const registro = baseDatos.find(item => item.codigo === codigo);
+
+    if (registro) {
+        resultadoDiv.innerHTML = `
+            <img src="${registro.imagen}" alt="Imagen encontrada" class="mx-auto mt-4 rounded-xl shadow-lg max-h-80" />
+            <a href="${registro.imagen}" download class="inline-block mt-4 bg-green-600 text-white px-4 py-2 rounded-xl hover:bg-green-700">
+                Descargar Imagen
+            </a>
+        `;
+    } else {
+        resultadoDiv.innerHTML = "<p class='text-red-500 mt-4'>Código no encontrado.</p>";
+    }
+}
+
+// Ejecutar al cargar página
+cargarCSV();
+
+</script>
+
+</body>
+</html>
